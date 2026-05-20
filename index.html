@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medi3D | Interactive Bio-Digital Anatomy Explorer</title>
+  <meta name="description" content="Explore interactive, beautiful 3D animations of the human heart, DNA double helix, and neural networks built with Three.js.">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <!-- Custom Cursor -->
+  <div id="custom-cursor" class="custom-cursor"></div>
+  <div id="custom-cursor-dot" class="custom-cursor-dot"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loader-content">
+      <div class="loader-pulse"></div>
+      <h1 class="loader-title">MEDI<span>3D</span></h1>
+      <p class="loader-subtitle">Loading interactive biomechanical models...</p>
+      <div class="progress-bar-container">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Initializing WebGL Engine...</p>
+    </div>
+  </div>
+
+  <!-- Ambient Audio Elements -->
+  <audio id="ambient-pad" loop src="https://assets.mixkit.co/active_storage/sfx/2568/2568-84.wav"></audio> <!-- Simple click/ui sound, we will handle synth music programmatically or with clean audio APIs -->
+
+  <!-- WebGL Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Glassmorphic UI Header -->
+  <header class="app-header">
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      <span>MEDI<span class="highlight">3D</span></span>
+    </div>
+    <nav class="model-selector">
+      <button class="nav-btn active" data-model="heart" id="btn-heart">
+        <span class="btn-icon">❤️</span> CARDIOVASCULAR
+      </button>
+      <button class="nav-btn" data-model="dna" id="btn-dna">
+        <span class="btn-icon">🧬</span> GENETIC DNA
+      </button>
+      <button class="nav-btn" data-model="brain" id="btn-brain">
+        <span class="btn-icon">🧠</span> NEURAL BRAIN
+      </button>
+    </nav>
+    <div class="header-actions">
+      <button id="sound-toggle" class="action-circle-btn" title="Toggle Sound">
+        <svg id="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <svg id="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button id="info-toggle" class="action-circle-btn" title="Toggle UI Guides">?</button>
+    </div>
+  </header>
+
+  <!-- Left Sidebar Controls -->
+  <aside class="control-panel glass-panel" id="left-controls">
+    <div class="panel-header">
+      <h3>SIMULATION CONTROLS</h3>
+      <span class="panel-tag">LIVE</span>
+    </div>
+    
+    <div class="panel-section" id="section-common">
+      <div class="control-group">
+        <label for="rotation-speed">Camera Auto-Rotation</label>
+        <div class="slider-container">
+          <input type="range" id="rotation-speed" min="0" max="100" value="20">
+          <span id="rotation-speed-val" class="slider-value">20%</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="light-intensity">Ambient Glow</label>
+        <div class="slider-container">
+          <input type="range" id="light-intensity" min="10" max="200" value="100">
+          <span id="light-intensity-val" class="slider-value">1.0x</span>
+        </div>
+      </div>
+      <div class="control-group toggle-group">
+        <span>Particle Flow</span>
+        <label class="switch">
+          <input type="checkbox" id="toggle-particles" checked>
+          <span class="slider-round"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Model Specific Controls -->
+    <div class="panel-divider"></div>
+    
+    <!-- Heart specific controls -->
+    <div class="panel-section model-controls" id="controls-heart">
+      <div class="control-header">
+        <h4>Heart Diagnostics</h4>
+      </div>
+      <div class="control-group">
+        <label for="heart-rate">Cardiac Rhythm (Heart Rate)</label>
+        <div class="slider-container">
+          <input type="range" id="heart-rate" min="40" max="180" value="72">
+          <span id="heart-rate-val" class="slider-value">72 BPM</span>
+        </div>
+        <div class="diagnostic-indicator">
+          <span class="indicator-dot pulsating"></span>
+          <span id="cardiac-state">Normal Sinus Rhythm</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="systole-ratio">Ejection Fraction (Systole scale)</label>
+        <div class="slider-container">
+          <input type="range" id="systole-ratio" min="10" max="50" value="25">
+          <span id="systole-ratio-val" class="slider-value">25%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DNA specific controls -->
+    <div class="panel-section model-controls" id="controls-dna" style="display: none;">
+      <div class="control-header">
+        <h4>Genomic Options</h4>
+      </div>
+      <div class="control-group">
+        <label for="dna-twist">Helix Twist Frequency</label>
+        <div class="slider-container">
+          <input type="range" id="dna-twist" min="5" max="30" value="15">
+          <span id="dna-twist-val" class="slider-value">1.5x</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="dna-replication">Replication Stage (Mutation Rate)</label>
+        <div class="slider-container">
+          <input type="range" id="dna-replication" min="0" max="100" value="0">
+          <span id="dna-replication-val" class="slider-value">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brain specific controls -->
+    <div class="panel-section model-controls" id="controls-brain" style="display: none;">
+      <div class="control-header">
+        <h4>Neural Synaptic Activity</h4>
+      </div>
+      <div class="control-group">
+        <label for="synapse-speed">Action Potential Velocity</label>
+        <div class="slider-container">
+          <input type="range" id="synapse-speed" min="10" max="250" value="100">
+          <span id="synapse-speed-val" class="slider-value">1.0x</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="neural-density">Active Neural Pathways</label>
+        <div class="slider-container">
+          <input type="range" id="neural-density" min="20" max="100" value="60">
+          <span id="neural-density-val" class="slider-value">60%</span>
+        </div>
+      </div>
+      <button id="btn-neural-burst" class="primary-btn">
+        <span class="btn-ripple"></span>
+        TRIGGER NEURAL BURST
+      </button>
+    </div>
+
+    <!-- Reset and Camera View Shortcuts -->
+    <div class="panel-divider"></div>
+    <div class="panel-section">
+      <div class="button-grid">
+        <button id="btn-reset-cam" class="secondary-btn">Reset Camera</button>
+        <button id="btn-toggle-grid" class="secondary-btn">Toggle Grid</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Sidebar Information -->
+  <article class="info-panel glass-panel" id="right-info">
+    <div class="panel-header">
+      <h3 id="info-title">THE BEATING HEART</h3>
+      <span class="info-category" id="info-category">Cardiovascular</span>
+    </div>
+    
+    <div class="panel-body">
+      <div class="info-content-scroll">
+        <p id="info-description" class="info-lead">
+          An interactive, procedurally animated three-dimensional heart. Observe the rhythmic contraction (systole and diastole) driving cellular fluid transport.
+        </p>
+        
+        <!-- Interactive Anatomy Hotspots / Details -->
+        <div class="hotspots-section">
+          <h4>Interactive Anatomy Hotspots</h4>
+          <p class="hotspot-hint">Click on the 3D model or select a component below to inspect anatomical details.</p>
+          
+          <div class="hotspots-list" id="hotspots-list">
+            <!-- Dynamically populated, or fallback contents -->
+            <button class="hotspot-btn active" data-id="ventricle">
+              <span class="hotspot-color" style="background: var(--neon-accent-red);"></span>
+              Left Ventricle
+            </button>
+            <button class="hotspot-btn" data-id="aorta">
+              <span class="hotspot-color" style="background: var(--neon-accent-cyan);"></span>
+              Aortic Arch
+            </button>
+            <button class="hotspot-btn" data-id="atrium">
+              <span class="hotspot-color" style="background: var(--neon-accent-blue);"></span>
+              Right Atrium
+            </button>
+          </div>
+        </div>
+
+        <div class="info-card glass-subpanel" id="hotspot-details-card">
+          <h5 id="hotspot-detail-title">Left Ventricle</h5>
+          <p id="hotspot-detail-desc">
+            The thickest of the heart's chambers, responsible for pumping oxygenated blood to the tissues of the entire body through the aortic valve.
+          </p>
+        </div>
+
+        <div class="electrocardiogram-container">
+          <div class="ecg-header">
+            <span>ECG MONITOR</span>
+            <span class="ecg-bpm" id="ecg-bpm-indicator">72 BPM</span>
+          </div>
+          <!-- Canvas for drawing a real-time glowing heartbeat ECG wave! -->
+          <canvas id="ecg-canvas" width="300" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Bottom Navigation Helpers -->
+  <footer class="app-footer">
+    <p>Use left-click to <span class="action-highlight">Rotate</span>, right-click to <span class="action-highlight">Pan</span>, scroll to <span class="action-highlight">Zoom</span>. Click on components to examine detail structure.</p>
+  </footer>
+
+  <!-- Main JavaScript File -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
